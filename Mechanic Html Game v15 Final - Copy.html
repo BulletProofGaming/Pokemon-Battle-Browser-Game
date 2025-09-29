@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mechanic & Software Life (Sound-enabled)</title>
+<style>
+  :root{--bg:#071017;--panel:#0f1316;--accent:#ffd700;--muted:#bfc4c9;--btn:#ffd700}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:Inter, "Segoe UI", system-ui, -apple-system, Arial; background:linear-gradient(180deg,#071017 0%, #0f1720 100%); color:#e9eef2;display:flex;flex-direction:column;align-items:center;padding:16px}
+  header{text-align:center;margin-bottom:12px}
+  h1{color:var(--accent);margin:6px 0;font-size:26px}
+  #subtitle{color:var(--muted);font-size:13px;margin-top:4px}
+  #dashboard{width:100%;max-width:1100px;background:var(--panel);border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center;margin-bottom:14px;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+  #carSlot,#garageSlot,#moneySlot,#shopSlot{flex:1;text-align:center;min-width:140px}
+  #carLogo{width:86px;height:46px;object-fit:contain;border-radius:6px;background:#061014;padding:6px}
+  .brand{font-weight:700;font-size:16px;margin-top:6px}
+  .small{font-size:13px;color:var(--muted);margin-top:6px}
+  #game{width:100%;max-width:1100px;background:#0b0f12;border-radius:12px;padding:18px;box-shadow:0 6px 30px rgba(0,0,0,0.6);min-height:420px;position:relative}
+  #content h3{margin:6px 0 10px 0;color:var(--accent)}
+  p.story{color:var(--muted);margin:8px 0 14px 0;font-size:14px;line-height:1.45}
+  .choices{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  button.choice{background:var(--btn);color:#0b0b0b;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,0.25)}
+  button.choice:hover{filter:brightness(1.05);transform:translateY(-2px)}
+  .wrench{position:absolute; width:44px; height:44px; right:18px; top:18px; background:url('https://img.icons8.com/ios-filled/50/ffffff/wrench.png') center/contain no-repeat; animation:spin 900ms linear}
+  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  .coin{position:absolute;width:32px;height:32px;background:url('https://img.icons8.com/emoji/48/ffd700/coin-emoji.png') center/contain no-repeat;animation:fly 1s forwards}
+  @keyframes fly{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-140px) scale(0.6);opacity:0}}
+  #flashWrap{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.95);z-index:9999}
+  #flashText{font-size:36px;font-weight:900;animation:flash 1s linear infinite;color:#fff;text-align:center;white-space:pre-line}
+  @keyframes flash{0%,50%,100%{color:#fff}25%,75%{color:var(--accent)}}
+  #osSpecial{font-size:28px;font-weight:900;padding:18px;border-radius:10px}
+  footer{margin-top:14px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mechanic & Software Life — Sound Edition</h1>
+  <div id="subtitle">Fix cars, run a PC shop, learn coding, build an OS — special audio easter eggs included.</div>
+</header>
+
+<div id="dashboard">
+  <div id="carSlot">
+    <div style="font-size:12px;color:var(--muted)">Current Car</div>
+    <img id="carLogo" src="" alt="logo" />
+    <div class="brand" id="carName">None</div>
+  </div>
+
+  <div id="garageSlot">
+    <div style="font-size:12px;color:var(--muted)">Garage</div>
+    <div id="garageName">Basic</div>
+    <div class="small" id="servedCount">Customers served: 0</div>
+  </div>
+
+  <div id="moneySlot">
+    <div style="font-size:12px;color:var(--muted)">Wealth</div>
+    <div id="moneyText" style="font-weight:700">Gold: 100 • Cash: 100</div>
+    <div style="margin-top:6px;">
+      <button class="choice" onclick="openSavePanel()" style="padding:6px 10px;font-size:12px">Save / Load</button>
+      <button class="choice" onclick="quickSave()" style="padding:6px 10px;font-size:12px">Quick Save</button>
+    </div>
+  </div>
+
+  <div id="shopSlot">
+    <div style="font-size:12px;color:var(--muted)">PC Shop</div>
+    <div id="shopStatus" class="small">No PC shop owned</div>
+  </div>
+</div>
+
+<div id="saveModeChoice">
+  <h2>Choose Mode:</h2>
+  <button onclick="startGame(true)">Normal Mode (5 Saves)</button>
+  <button onclick="startGame(false)">No Save Mode</button>
+</div>
+
+<div id="inventoryInterface" style="display:none;">
+  <h3>Inventory</h3>
+  <ul id="inventoryList"></ul>
+</div>
+
+<div id="shopInterface" style="display:none;">
+  <h3>Parts Shop</h3>
+  <div id="shopItems"></div>
+</div>
+
+
+<div id="game"><div id="content"></div></div>
+
+<!-- Flash / End overlay -->
+<div id="flashWrap"><div id="flashText">Made by Rohin AKA Bulletproof Gaming</div></div>
+
+<footer>Tip:Go To Yt And Search BulletProof_Gaming Then Hit The Red Sub Button.</footer>
+
+<!-- AUDIO / YT CONFIG -->
+<!--
+  Below: put your MP3 (direct) URLs for sounds, AND/OR YouTube URLs as fallback.
+  Example:
+    AUDIO_URLS.sus = 'https://example.com/amog_body_report.mp3';
+    YT_URLS.sus = 'https://www.youtube.com/watch?v=...';
+-->
+<script>
+/* -----------------------------
+   Sound configuration
+   -----------------------------
+   Provide direct MP3/OGG links here (recommended).
+   If you prefer YouTube fallback, place YT URLs in YT_URLS.
+   You can provide both.
+*/
+const AUDIO_URLS = {
+  sus: 'C:/Users/rohin/Music/sounds/sus.mp3',          // Among Us "body reported" sound MP3 URL
+  windows: '',      // Windows error sound MP3 URL
+  arch: 'C:/Users/rohin/Music/sounds/ding.mp3',         // "i use arch btw" chime MP3 URL (or any ding)
+  rimshot: 'C:/Users/rohin/Music/sounds/rimshot.mp3',      // rimshot MP3 URL for BulletOS
+  credit: ''        // optional credit jingle
+};
+
+const SOUNDS = {
+  sus: './sounds/sus.mp3',
+  ding: './sounds/ding.mp3',
+  rimshot: './sounds/rimshot.mp3'
+};
+
+function playSound(type){
+  const audio = new Audio(SOUNDS[type]);
+  audio.preload = 'auto';
+  audio.play().catch(err => console.log('Error playing:', err));
+}
+-
+// Play sound by type
+function playSound(type){
+  const src = SOUNDS[type];
+  if(!src) return;
+  const audio = new Audio(src);
+  audio.play().catch(err=>{
+    console.log('Sound play failed:', err);
+  });
+}
+
+// OS endings with sounds
+function finishOS(){
+  const os = document.getElementById('osName').value.trim();
+  if(!os){ alert('Enter a name!'); return;}
+  const name = os.toLowerCase();
+
+  if(name==='amogos'){
+    playSound('sus'); 
+    alert('You Are SUS...Imposter!');
+  } else if(name==='windows'){
+    alert('Bro Try Linux');
+  } else if(name==='arch'){
+    playSound('ding'); 
+    alert('I use Arch btw');
+  } else if(name==='bulletos'){
+    playSound('rimshot'); 
+    alert('Make it Bulletproof!');
+  } else {
+    alert(`Your OS ${os} is ready!`);
+  }
+
+  showScene('flashEnd');
+}
+
+
+/* -----------------------------
+   Game (core) - uses sound functions
+   ----------------------------- */
+/* simplified & focused game core adapted from previous version */
+const LOGO_MAP = {
+  Lamborghini:"https://logos-world.net/wp-content/uploads/2020/03/Lamborghini-Logo.png",
+  Mahindra:"https://upload.wikimedia.org/wikipedia/commons/3/3b/Mahindra_Logo.svg",
+  BMW:"https://upload.wikimedia.org/wikipedia/commons/4/44/BMW.svg",
+  Ferrari:"https://upload.wikimedia.org/wikipedia/en/3/34/Ferrari-Logo.svg",
+  Ford:"https://upload.wikimedia.org/wikipedia/commons/3/3e/Ford_logo_flat.svg",
+  Toyota:"https://upload.wikimedia.org/wikipedia/commons/9/9d/Toyota_logo.png",
+  Audi:"https://upload.wikimedia.org/wikipedia/commons/3/3f/Audi_logo.png",
+  Porsche:"https://upload.wikimedia.org/wikipedia/en/8/8f/Porsche_logo.svg",
+  Kia:"https://upload.wikimedia.org/wikipedia/commons/5/57/Kia_logo.svg",
+  Hyundai:"https://upload.wikimedia.org/wikipedia/commons/2/28/Hyundai_logo.svg",
+  Mercedes:"https://upload.wikimedia.org/wikipedia/commons/9/90/Mercedes-Logo.svg",
+  Bugatti:"https://upload.wikimedia.org/wikipedia/commons/2/2a/Bugatti_logo.svg"
+};
+
+let state = {
+  gold:100, cash:100, car:null, customersServed:0, garageLevel:100,
+  shopOwned:false, shopStock:{"GPU (NVIDIA)":0,"GPU (AMD)":0,"ROG Kit":0,"RAM Kit":0,"Intel CPU":0,"Ryzen CPU":0,"PSU (Corsair)":0},
+  shopReputation:0, storyStage:"start", shopPrices:{"GPU (NVIDIA)":140,"GPU (AMD)":120,"ROG Kit":170,"RAM Kit":50,"Intel CPU":220,"Ryzen CPU":210,"PSU (Corsair)":80}
+};
+
+const carBrands = Object.keys(LOGO_MAP);
+const problems = [
+  { desc:"Oil leak", parts:["Oil Pan","Oil Filter"], cost:[10,5], rewards:[{g:5,c:20},{g:3,c:10}] },
+  { desc:"Fuel pump issue", parts:["Fuel Pump","Fuel Filter"], cost:[25,10], rewards:[{g:10,c:50},{g:2,c:10}] },
+  { desc:"Flat tire", parts:["Tire","Rim"], cost:[15,5], rewards:[{g:3,c:15},{g:1,c:5}] },
+  { desc:"Broken brakes", parts:["Brake Pads","Brake Fluid"], cost:[20,5], rewards:[{g:8,c:40},{g:2,c:10}] },
+  { desc:"Battery dead", parts:["Battery","Wires"], cost:[10,5], rewards:[{g:4,c:20},{g:1,c:5}] },
+  { desc:"Engine overheating", parts:["Coolant","Fan"], cost:[15,10], rewards:[{g:7,c:35},{g:2,c:10}]},
+  { desc:"Spark plugs misfiring", parts:["Spark Plugs","Ignition Coil"], cost:[8,12], rewards:[{g:4,c:18},{g:5,c:22}]},
+  { desc:"Alternator failing", parts:["Alternator","Belt"], cost:[30,12], rewards:[{g:12,c:60},{g:6,c:25}]},
+  { desc:"Transmission slipping", parts:["Transmission Fluid","Clutch Kit"], cost:[35,40], rewards:[{g:18,c:80},{g:8,c:30}]},
+  { desc:"Sensor error (ECU)", parts:["O2 Sensor","ECU Tune"], cost:[20,45], rewards:[{g:10,c:55},{g:20,c:120}]}
+];
+
+const content = document.getElementById('content');
+const carNameEl = document.getElementById('carName'), carLogoEl = document.getElementById('carLogo'),
+      garageNameEl = document.getElementById('garageName'), moneyTextEl = document.getElementById('moneyText'),
+      servedCountEl = document.getElementById('servedCount'), shopStatusEl = document.getElementById('shopStatus'),
+      flashWrapEl = document.getElementById('flashWrap'), flashTextEl = document.getElementById('flashText');
+
+function randChoice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function updateUI(){
+  carNameEl.textContent = state.car ? state.car : "None";
+  if(state.car && LOGO_MAP[state.car]){ carLogoEl.src = LOGO_MAP[state.car]; carLogoEl.style.display='inline-block'; } else carLogoEl.style.display = state.car ? 'inline-block' : 'none';
+  garageNameEl.textContent = state.garageLevel===1? "Basic" : state.garageLevel===2? "Advanced" : "Elite";
+  moneyTextEl.textContent = `Gold: ${state.gold} • Cash: ${state.cash}`;
+  servedCountEl.textContent = `Customers served: ${state.customersServed}`;
+  shopStatusEl.textContent = state.shopOwned ? `PC shop open • Rep: ${state.shopReputation.toFixed(1)}` : 'No PC shop owned';
+}
+function makeChoice(label, fn){ const b = document.createElement('button'); b.className='choice'; b.textContent = label; b.onclick = fn; return b; }
+function showWrench(){ const w = document.createElement('div'); w.className='wrench'; document.getElementById('game').appendChild(w); setTimeout(()=>w.remove(),900); }
+function showCoins(){ for(let i=0;i<6;i++){ const c = document.createElement('div'); c.className='coin'; c.style.left = (20 + Math.random()*860) + 'px'; c.style.top = (200 + Math.random()*80) + 'px'; document.body.appendChild(c); setTimeout(()=>c.remove(),1000); } }
+
+/* -----------------------------
+   Save slots (5) - localStorage
+   ----------------------------- */
+const SAVE_PREFIX = 'mechanic_sound_save_v1_slot_';
+function openSavePanel(){
+  content.innerHTML = `<h3>Save & Load — 5 Slots</h3><p class="story">Save to one of 5 slots. Load or Delete as needed.</p>`;
+  const slotRow = document.createElement('div'); slotRow.style.display='flex'; slotRow.style.gap='8px'; slotRow.style.flexWrap='wrap';
+  for(let i=1;i<=5;i++){
+    const slot = document.createElement('div'); slot.style.minWidth='160px';
+    slot.innerHTML = `<div class="small">Slot ${i}</div>`;
+    const meta = localStorage.getItem(SAVE_PREFIX + i);
+    const label = document.createElement('div'); label.className='small';
+    if(meta){ const parsed = JSON.parse(meta); label.textContent = `Saved: ${parsed.timestamp} • ${parsed.summary}`; } else label.textContent='Empty';
+    slot.appendChild(label);
+    const row = document.createElement('div'); row.className='choices';
+    const sBtn = makeChoice('Save', ()=> saveToSlot(i)); const lBtn = makeChoice('Load', ()=> loadFromSlot(i)); const dBtn = makeChoice('Delete', ()=> deleteSlot(i));
+    row.appendChild(sBtn); row.appendChild(lBtn); row.appendChild(dBtn);
+    slot.appendChild(row);
+    slotRow.appendChild(slot);
+  }
+  content.appendChild(slotRow);
+  content.appendChild((()=>{ const d=document.createElement('div'); d.className='choices'; d.appendChild(makeChoice('Back', ()=> introScene())); return d; })());
+}
+function saveToSlot(slot){
+  const data = JSON.stringify(state);
+  const meta = {timestamp: new Date().toLocaleString(), summary: `Gold:${state.gold} Cash:${state.cash} Car:${state.car||'None'}`};
+  localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify({meta, data, timestamp: meta.timestamp, summary: meta.summary}));
+  alert('Saved to slot ' + slot);
+  openSavePanel();
+}
+function loadFromSlot(slot){
+  const raw = localStorage.getItem(SAVE_PREFIX + slot);
+  if(!raw){ alert('Slot empty'); return; }
+  try{
+    const parsed = JSON.parse(raw);
+    const loaded = JSON.parse(parsed.data);
+    state = loaded;
+    updateUI();
+    content.innerHTML = `<h3>Loaded Slot ${slot}</h3><p class="story">Save loaded from ${parsed.timestamp}. Continue playing.</p>`;
+    content.appendChild((()=>{ const d=document.createElement('div'); d.className='choices'; d.appendChild(makeChoice('Continue', ()=> nextCustomer())); return d; })());
+  }catch(e){ alert('Load failed'); }
+}
+function deleteSlot(slot){ if(confirm('Delete slot ' + slot + '?')){ localStorage.removeItem(SAVE_PREFIX + slot); alert('Deleted'); openSavePanel(); } }
+function quickSave(){ saveToSlot(1); }
+
+
+/* -----------------------------
+   Core game flow
+   ----------------------------- */
+let SAVE_ENABLED = true; // global flag
+
+function startGame(enableSave) {
+  SAVE_ENABLED = enableSave;
+  document.getElementById('saveModeChoice').style.display = 'none';
+  // initialize your game here
+  initGame();
+  state.gold = 100; state.cash = 100; state.car = null; state.customersServed = 0; state.garageLevel = 1;
+  state.shopOwned = false; state.shopStock = {"GPU (NVIDIA)":0,"GPU (AMD)":0,"ROG Kit":0,"RAM Kit":0,"Intel CPU":0,"Ryzen CPU":0,"PSU (Corsair)":0};
+  state.shopReputation = 0; state.storyStage = "start";
+  updateUI(); introScene();
+}
+function introScene(){
+  content.innerHTML = `<h3>Chapter 1 — Day 1</h3><p class="story">You start with 100 Gold and 100 Cash. Fix cars, buy parts, open a PC shop, or learn to code. Some customers can trigger the software timeline.</p>`;
+  const choices = document.createElement('div'); choices.className='choices';
+  choices.appendChild(makeChoice('Take first customer', ()=> nextCustomer()));
+  choices.appendChild(makeChoice('Visit market', ()=> openMarket()));
+  choices.appendChild(makeChoice('Open Save panel', ()=> openSavePanel()));
+  content.appendChild(choices);
+}
+
+/* Customer */
+function nextCustomer(){
+  state.storyStage = "mechanic";
+  const problem = randChoice(problems);
+  const brand = randChoice(carBrands);
+  content.innerHTML = `<h3>Customer — ${problem.desc}</h3><p class="story">A ${brand} pulls in. Owner: "${problem.desc}". Buy a part to fix it or ask about other needs.</p><div class="small">Buying the correct part costs cash but yields better rewards.</div>`;
+  const choices = document.createElement('div'); choices.className='choices';
+  problem.parts.forEach((part, idx) => choices.appendChild(makeChoice(`${part} — ${problem.cost[idx]} cash`, ()=> buyPartForCustomer(problem, idx))));
+  choices.appendChild(makeChoice('Ask about other needs', ()=> {
+    if(Math.random() < 0.45){
+      content.innerHTML = `<h3>Surprise — PC Help</h3><p class="story">Customer: "Also need help picking a GPU — NVIDIA, AMD, ROG, or Intel Arc?"</p>`;
+      const c = document.createElement('div'); c.className='choices';
+      c.appendChild(makeChoice('Suggest NVIDIA', ()=> pcGpuChoice('NVIDIA')));
+      c.appendChild(makeChoice('Suggest AMD', ()=> pcGpuChoice('AMD')));
+      c.appendChild(makeChoice('Suggest ROG', ()=> pcGpuChoice('ROG')));
+      c.appendChild(makeChoice('Suggest Intel Arc', ()=> pcGpuChoice('Intel')));
+      content.appendChild(c);
+    } else {
+      content.innerHTML = `<p class="story">They want the car fixed — you get back to work.</p>`; setTimeout(()=> nextCustomer(),700);
+    }
+  }));
+  content.appendChild(choices);
+}
+function buyPartForCustomer(problem, partIndex){
+  const cost = problem.cost[partIndex];
+  if(state.cash < cost){ alert('Not enough cash'); return; }
+  state.cash -= cost; updateUI(); showWrench();
+  const reward = problem.rewards[partIndex]; const levelBonus = state.garageLevel === 2 ? 1.06 : state.garageLevel === 3 ? 1.15 : 1.0;
+  const earnedGold = Math.round(reward.g * levelBonus); const earnedCash = Math.round(reward.c * levelBonus);
+  setTimeout(()=> {
+    state.gold += earnedGold; state.cash += earnedCash; state.customersServed++; updateUI();
+    showCoins();
+    content.innerHTML = `<h3>Repair complete</h3><p class="story">You fitted the ${problem.parts[partIndex]}. Earned ${earnedGold} gold & ${earnedCash} cash.</p>`;
+    const cdiv = document.createElement('div'); cdiv.className='choices';
+    cdiv.appendChild(makeChoice('Next customer', ()=> nextCustomer()));
+    cdiv.appendChild(makeChoice('Visit market', ()=> openMarket()));
+    content.appendChild(cdiv);
+  },900);
+}
+
+/* Market & Shop & Software flows (condensed but featureful) */
+function openMarket(){
+  state.storyStage = "market";
+  content.innerHTML = `<h3>Market</h3><p class="story">Buy a car, buy a PC (start coding), or open/manage a PC shop.</p>`;
+  const choices = document.createElement('div'); choices.className='choices';
+  choices.appendChild(makeChoice('Buy a random car (~150-400 cash)', ()=> {
+    const price = Math.floor(Math.random()*250 + 150); const brand = randChoice(carBrands);
+    content.innerHTML = `<p class="story">Buy ${brand} for ${price} cash?</p>`;
+    const c = document.createElement('div'); c.className='choices';
+    c.appendChild(makeChoice('Buy car', ()=> { if(state.cash < price){ alert('Not enough cash'); return; } state.cash -= price; state.car = brand; updateUI(); content.innerHTML = `<p class="story">You bought a ${brand}!</p>`; setTimeout(()=> nextCustomer(),600); }));
+    c.appendChild(makeChoice('Back', ()=> openMarket())); content.appendChild(c);
+  }));
+  choices.appendChild(makeChoice('Buy PC (start coding) — 120 cash', ()=> {
+    if(state.cash < 120){ alert('Not enough cash'); return; } state.cash -= 120; updateUI();
+    content.innerHTML = `<h3>PC bought</h3><p class="story">Set up a PC. Choose to learn Scratch, open a parts shop, or resell a part.</p>`;
+    const c = document.createElement('div'); c.className='choices';
+    c.appendChild(makeChoice('Start coding (Scratch)', ()=> softwarePathStart('scratch')));
+    c.appendChild(makeChoice('Open a PC parts shop (80 cash initial stock)', ()=> {
+      if(state.cash < 80){ alert('Need 80 cash for initial stock'); return; } state.cash -= 80; state.shopOwned = true;
+      state.shopStock["GPU (NVIDIA)"] += 1; state.shopStock["GPU (AMD)"] += 1; state.shopStock["RAM Kit"] += 2; state.shopReputation = 1; updateUI(); openShopDashboard();
+    }));
+    c.appendChild(makeChoice('Back', ()=> openMarket())); content.appendChild(c);
+  }));
+  choices.appendChild(makeChoice('Buy single part — NVIDIA GPU (60 cash)', ()=> {
+    if(state.cash < 60){ alert('Not enough cash'); return; } state.cash -= 60; state.shopStock["GPU (NVIDIA)"] += 1; state.shopOwned = true; state.shopReputation += 0.2; updateUI(); content.innerHTML = `<p class="story">Bought 1 NVIDIA GPU for resale later.</p>`;
+  }));
+  choices.appendChild(makeChoice('Back to garage', ()=> nextCustomer()));
+  content.appendChild(choices);
+}
+
+/* PC advice triggered path */
+function pcGpuChoice(choice){
+  if(choice === 'NVIDIA'){ state.shopReputation += 0.5; state.gold += 5; state.cash += 10; }
+  if(choice === 'AMD'){ state.shopReputation += 0.4; state.gold += 3; state.cash += 15; }
+  if(choice === 'ROG'){ state.shopReputation += 0.7; state.gold += 7; state.cash += 5; }
+  if(choice === 'Intel'){ state.shopReputation += 0.35; state.gold += 2; state.cash += 12; }
+  updateUI();
+  content.innerHTML = `<h3>PC Advice — ${choice}</h3><p class="story">You suggested ${choice}. The customer tips you and is impressed.</p>`;
+  const c = document.createElement('div'); c.className='choices';
+  c.appendChild(makeChoice('Learn coding & mods', ()=> softwarePathStart('fromCustomer')));
+  c.appendChild(makeChoice('Visit Market', ()=> openMarket()));
+  content.appendChild(c);
+}
+
+/* software path */
+function softwarePathStart(entry){
+  state.storyStage = "software";
+  content.innerHTML = `<h3>Software Path — Learning</h3><p class="story">Start with Scratch-like projects. Build mods. Then create an OS.</p>`;
+  const choices = document.createElement('div'); choices.className='choices';
+  choices.appendChild(makeChoice('Make a Scratch Game (+10G +20C)', ()=> { state.gold += 10; state.cash += 20; updateUI(); content.innerHTML = `<p class="story">You made a Scratch game. Next: modding or open we shop.</p>`; const d=document.createElement('div'); d.className='choices'; d.appendChild(makeChoice('Start modding games', ()=> modGames())); d.appendChild(makeChoice('Open PC shop', ()=> openShopDashboard())); content.appendChild(d); }));
+  choices.appendChild(makeChoice('Jump to modding games', ()=> modGames()));
+  choices.appendChild(makeChoice('Open / Manage PC shop (if you have stock)', ()=> openShopDashboard()));
+  content.appendChild(choices);
+}
+function modGames(){ state.storyStage='modding'; state.gold += 20; state.cash += 50; updateUI(); content.innerHTML = `<h3>Modding & Projects</h3><p class="story">Your mods gain traction. You're ready to attempt an OS.</p>`; const c=document.createElement('div'); c.className='choices'; c.appendChild(makeChoice('Open / Manage PC Shop', ()=> openShopDashboard())); c.appendChild(makeChoice('Start coding your OS', ()=> codeOSStart())); c.appendChild(makeChoice('Take a mechanic job', ()=> nextCustomer())); content.appendChild(c); }
+
+/* shop dashboard (simple) */
+function openShopDashboard(){
+  state.storyStage='shop'; state.shopOwned=true; updateUI();
+  content.innerHTML = `<h3>PC Parts Shop</h3><p class="story">Manage stock, advertise, and sell parts.</p>`;
+  const list = document.createElement('div'); list.className='choices';
+  for(const k in state.shopStock){ const card=document.createElement('div'); card.style.minWidth='160px'; card.innerHTML=`<div class="small"><strong>${k}</strong></div><div class="small">Stock: ${state.shopStock[k]}</div><div class="choices" style="margin-top:8px"><button class="choice" onclick="buyStock('${k}',1)" style="padding:6px 10px;font-size:13px">Buy 1 (${Math.floor(state.shopPrices[k]*0.5)})</button><button class="choice" onclick="sellFromShopUI('${k}')" style="padding:6px 10px;font-size:13px">Sell 1 (${state.shopPrices[k]})</button></div>`; list.appendChild(card); }
+  content.appendChild(list);
+  const actions = document.createElement('div'); actions.className='choices';
+  actions.appendChild(makeChoice('Buy bundle — 80 cash', ()=> { if(state.cash < 80){ alert('Not enough cash'); return; } state.cash -= 80; state.shopStock["GPU (AMD)"] += 1; state.shopStock["RAM Kit"] += 2; state.shopStock["Intel CPU"] += 1; state.shopReputation += 0.5; updateUI(); openShopDashboard(); }));
+  actions.appendChild(makeChoice('Advertise — 50 cash', ()=> { if(state.cash < 50){ alert('Not enough cash'); return; } state.cash -= 50; state.shopReputation += 1.5; updateUI(); openShopDashboard(); }));
+  actions.appendChild(makeChoice('Back to garage', ()=> nextCustomer()));
+  content.appendChild(actions);
+}
+function buyStock(item, qty){ const cost = Math.max(1, Math.floor(state.shopPrices[item]*0.5))*qty; if(state.cash < cost){ alert('Not enough cash'); return; } state.cash -= cost; state.shopStock[item] += qty; state.shopReputation += 0.05*qty; updateUI(); openShopDashboard(); }
+function sellFromShopUI(item){ if(state.shopStock[item] && state.shopStock[item] > 0){ state.shopStock[item]--; state.cash += state.shopPrices[item]; state.customersServed++; state.shopReputation += 0.25; updateUI(); openShopDashboard(); showCoins(); } else alert('Out of stock'); }
+
+/* upgrade garage */
+function upgradeGarage(){ if(state.garageLevel >= 3){ alert('Max'); return; } if(state.cash < 50){ alert('Need 50 cash'); return; } state.cash -= 50; state.garageLevel++; updateUI(); content.innerHTML = `<h3>Garage upgraded</h3><p class="story">Upgraded.</p>`; content.appendChild((()=>{ const d=document.createElement('div'); d.className='choices'; d.appendChild(makeChoice('Next', ()=> nextCustomer())); return d; })()); }
+
+/* OS flow with special endings & sound triggers */
+function codeOSStart(){ state.storyStage='os'; content.innerHTML = `<h3>Create your OS</h3><p class="story">Choose a focus (gives small bonuses).</p>`; const c=document.createElement('div'); c.className='choices'; c.appendChild(makeChoice('Lightweight & Fast', ()=> { state.gold += 10; state.cash += 20; updateUI(); codeOSName(); })); c.appendChild(makeChoice('Mod-friendly', ()=> { state.gold += 15; state.cash += 30; updateUI(); codeOSName(); })); c.appendChild(makeChoice('All-in-one Pro', ()=> { state.gold += 20; state.cash += 15; updateUI(); codeOSName(); })); content.appendChild(c); }
+function codeOSName(){ content.innerHTML = `<h3>Name your OS</h3><p class="story">Choose an OS name — certain names trigger special endings & sounds.</p><div style="margin-top:10px;"><input id="osname" type="text" placeholder="e.g. AmogOS, Windows, Arch, BulletOS"><button class="choice" onclick="finishOS()">Submit</button></div>`; }
+async function finishOS(){
+  const input = document.getElementById('osname'); if(!input) return;
+  const name = input.value.trim(); if(!name){ alert('Enter a name'); return; }
+  state.gold += 50; state.cash += 100; updateUI();
+  // special cases (case-insensitive)
+  const n = name.toLowerCase();
+  if(n === 'amogos' || n === 'amog os' || n.includes('amog')){
+    content.innerHTML = `<h3 style="color:#ff4444">⚠️ You Are SUS... IMPOSTOR! ⚠️</h3><div id="osSpecial" style="background:#2b0f12;color:#ffd700;border-radius:8px;padding:10px">AMOGOS detected</div>`;
+    // play Among Us body reported sound
+    await playSound('sus');
+    // red flash overlay then credits
+    flashTextEl.style.color = '#ff4444';
+    showFinalFlash(`AMOGOS — YOU ARE SUS... IMPOSTOR!\n\nMade by Rohin AKA Bulletproof Gaming`);
+    return;
+  }
+  if(n === 'windows' || n.includes('windows')){
+    content.innerHTML = `<h3>Bro...</h3><p class="story">Bro… try Linux instead 😂</p>`;
+    await playSound('windows');
+    showFinalFlash(`Windows? Bro try Linux instead.\n\nMade by Rohin AKA Bulletproof Gaming`);
+    return;
+  }
+  if(n.includes('arch')) {
+    content.innerHTML = `<h3>arch detected</h3><p class="story">i use arch btw.</p>`;
+    await playSound('arch');
+    showFinalFlash(`${name} - i use arch btw.\n\nMade by Rohin AKA Bulletproof Gaming`);
+    return;
+  }
+  if(n.includes('bulleto') || n.includes('bulleto s') || n.includes('bult') || n.includes('bullet')) {
+    content.innerHTML = `<h3>Bulletproof OS</h3><p class="story">You made it bulletproof 🔥</p>`;
+    await playSound('rimshot');
+    showFinalFlash(`${name} — Bulletproof!\n\nMade by Rohin AKA Bulletproof Gaming`);
+    return;
+  }
+  // default ending
+  content.innerHTML = `<h3>Success — ${name}</h3><p class="story">You released <strong>${name}</strong>. Congratulations!</p>`;
+  await playSound('credit').catch(()=>{});
+  showFinalFlash(`${name} — Released!\n\nMade by Rohin AKA Bulletproof Gaming`);
+}
+
+/* show final flashy credits overlay (displays text & returns to ending menu after) */
+function showFinalFlash(text){
+  flashTextEl.textContent = text;
+  flashWrapEl.style.display = 'flex';
+  setTimeout(()=> {
+    content.innerHTML = `<h3>Ending</h3><p class="story">Timeline complete. Want to play again?</p>`;
+    const d=document.createElement('div'); d.className='choices';
+    d.appendChild(makeChoice('Play again (fresh)', ()=> { flashWrapEl.style.display='none'; startGame(); }));
+    d.appendChild(makeChoice('Close credits', ()=> { flashWrapEl.style.display='none'; }));
+    content.appendChild(d);
+    // reset flash color
+    flashTextEl.style.color = '#fff';
+  }, 2800);
+}
+
+/* small tip popups */
+setInterval(()=> {
+  if(state.customersServed >= 8 && state.storyStage !== 'os' && state.storyStage !== 'software' && state.storyStage !== 'shop'){
+    if(flashWrapEl.style.display !== 'flex'){
+      const n = document.createElement('div'); n.className='small'; n.style.marginTop='12px';
+      n.textContent = "Tip: Visit Market to buy a PC (unlock coding) or open a PC shop for another timeline.";
+      content.appendChild(n);
+      setTimeout(()=> { if(n && n.remove) n.remove(); },9000);
+    }
+  }
+}, 9000);
+
+// Inventory system
+let inventory = [];
+
+// Parts available in shop
+const shopParts = [
+  {name:'Oil Filter', cost:20},
+  {name:'Brake Pads', cost:40},
+  {name:'Battery', cost:30},
+  {name:'Fuel Pump', cost:50},
+  {name:'Tire', cost:15}
+];
+
+// Show inventory
+function updateInventory(){
+  const list = document.getElementById('inventoryList');
+  list.innerHTML = '';
+  if(inventory.length===0){
+    list.innerHTML = '<li>Empty</li>';
+  } else {
+    inventory.forEach((item,i)=>{
+      list.innerHTML += `<li>${item} <button onclick="useItem(${i})">Use</button></li>`;
+    });
+  }
+  document.getElementById('inventoryInterface').style.display='block';
+}
+
+// Use an item
+function useItem(index){
+  const item = inventory[index];
+  alert(`You used ${item} on the car!`);
+  inventory.splice(index,1);
+  updateInventory();
+}
+
+// Show shop
+function openShop(){
+  const shopDiv = document.getElementById('shopItems');
+  shopDiv.innerHTML='';
+  shopParts.forEach((part,i)=>{
+    shopDiv.innerHTML += `<div>${part.name} - $${part.cost} <button onclick="buyPart(${i})">Buy</button></div>`;
+  });
+  document.getElementById('shopInterface').style.display='block';
+}
+
+// Buy part
+function buyPart(index){
+  const part = shopParts[index];
+  if(cash>=part.cost){
+    cash -= part.cost;
+    inventory.push(part.name);
+    updateTopBar();
+    updateInventory();
+    alert(`You bought ${part.name}!`);
+  } else {
+    alert('Not enough cash!');
+  }
+}
+
+
+/* start fresh */
+startGame();
+updateUI();
+</script>
+</body>
+</html>

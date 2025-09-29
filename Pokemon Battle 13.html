@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pokémon Battle Game — Advanced</title>
+  <style>
+    :root{
+      --bg:#0f172a;       /* slate-900 */
+      --card:#111827;     /* gray-900 */
+      --muted:#9ca3af;    /* gray-400 */
+      --text:#e5e7eb;     /* gray-200 */
+      --accent:#22d3ee;   /* cyan-400 */
+      --accent2:#a78bfa;  /* violet-400 */
+      --danger:#ef4444;   /* red-500 */
+      --ok:#22c55e;       /* green-500 */
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(160deg,#0b1023,#111827 60%);color:var(--text);font:16px/1.4 system-ui,Segoe UI,Roboto,Helvetica,Arial}
+    h1{margin:16px auto;text-align:center;font-size:clamp(20px,4vw,32px);letter-spacing:.5px}
+    .container{max-width:1100px;margin:0 auto;padding:12px;display:grid;gap:12px;grid-template-columns:1fr 1fr}
+    .card{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.05)}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+    label{font-size:12px;color:var(--muted)}
+    select,button,input[type="number"]{background:#0b1222;color:var(--text);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 10px}
+    button{cursor:pointer}
+    button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#06131a;font-weight:700}
+    button:disabled{opacity:.5;cursor:not-allowed}
+
+    .hpbar{height:14px;border-radius:999px;background:#1f2937;position:relative;overflow:hidden}
+    .hpbar>span{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#16a34a,#22c55e);width:100%;transition:width .25s ease}
+    .hptext{font-size:12px;color:var(--muted)}
+
+    .moves{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .move{padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#0c1428}
+    .move .name{font-weight:700}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;margin-left:6px;background:#1f2937;color:var(--muted) }
+
+    .log{height:380px;overflow:auto;background:#0b1222;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px;white-space:pre-wrap}
+    .log b{color:#fff}
+
+    .bad{color:var(--danger)}
+    .good{color:var(--ok)}
+
+    .footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px}
+
+    @media (max-width:900px){
+      .container{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <h1>Pokémon Battle Game — Advanced</h1>
+
+  <div class="container">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <label>Player Pokémon</label><br>
+          <select id="player-select"></select>
+        </div>
+        <div>
+          <label>Opponent Pokémon</label><br>
+          <select id="opponent-select"></select>
+        </div>
+        <div>
+          <label>Weather</label><br>
+          <select id="weather-select">
+            <option value="Clear">Clear</option>
+            <option value="Sun">Harsh Sun</option>
+            <option value="Rain">Rain</option>
+            <option value="Hail">Hail</option>
+          </select>
+        </div>
+        <div>
+          <label>Player Item</label><br>
+          <select id="player-item">
+            <option value="None">None</option>
+            <option value="Leftovers">Leftovers (+1/16 HP/turn)</option>
+            <option value="Choice Band">Choice Band (x1.5 Physical, lock move)</option>
+            <option value="Life Orb">Life Orb (x1.3 dmg, -10% max HP each hit)</option>
+			<option value="Flame Plate">Flame Plate (Arceus → Fire)</option>
+            <option value="Splash Plate">Splash Plate (Arceus → Water)</option>
+            <option value="Zap Plate">Zap Plate (Arceus → Electric)</option>
+            <option value="Meadow Plate">Meadow Plate (Arceus → Grass)</option>
+            <option value="Icicle Plate">Icicle Plate (Arceus → Ice)</option>
+            <option value="Fist Plate">Fist Plate (Arceus → Fighting)</option>
+            <option value="Toxic Plate">Toxic Plate (Arceus → Poison)</option>
+            <option value="Earth Plate">Earth Plate (Arceus → Ground)</option>
+            <option value="Sky Plate">Sky Plate (Arceus → Flying)</option>
+            <option value="Mind Plate">Mind Plate (Arceus → Psychic)</option>
+            <option value="Insect Plate">Insect Plate (Arceus → Bug)</option>
+            <option value="Stone Plate">Stone Plate (Arceus → Rock)</option>
+            <option value="Spooky Plate">Spooky Plate (Arceus → Ghost)</option>
+            <option value="Draco Plate">Draco Plate (Arceus → Dragon)</option>
+            <option value="Dread Plate">Dread Plate (Arceus → Dark)</option>
+            <option value="Iron Plate">Iron Plate (Arceus → Steel)</option>
+            <option value="Pixie Plate">Pixie Plate (Arceus → Fairy)</option>
+			<option value="Normalium Z">Normalium Z (Normal Z Crystal)</option>
+			<option value="Firium Z">Firium Z (Fire Z Crystal)</option>
+			<option value="Waterium Z">Waterium Z (Water Z Crystal)</option>
+			<option value="Electrium Z">Electrium Z (Electric Z Crystal)</option>
+			<option value="Grassium Z">Grassium Z (Grass Z Crystal)</option>
+			<option value="Icium Z">Icium Z (Ice Z Crystal)</option>
+			<option value="Fightinium Z">Fightinium Z (Fighting Z Crystal)</option>
+			<option value="Poisonium Z">Poisonium Z (Poison Z Crystal)</option>
+			<option value="Groundium Z">Groundium Z (Ground Z Crystal)</option>
+			<option value="Flyinium Z">Flyinium Z (Flying Z Crystal)</option>
+			<option value="Psychium Z">Psychium Z (Psychic Z Crystal)</option>
+		    <option value="Buginium Z">Buginium Z (Bug Z Crystal)</option>
+			<option value="Rockium Z">Rockium Z (Rock Z Crystal)</option>
+			<option value="Ghostium Z">Ghostium Z (Ghost Z Crystal)</option>
+			<option value="Dragonium Z">Dragonium Z (Dragon Z Crystal)</option>
+			<option value="Darkinium Z">Darkinium Z (Dark Z Crystal)</option>
+			<option value="Steelium Z">Steelium Z (Steel Z Crystal)</option>
+			<option value="Fairium Z">Fairium Z (Fairy Z Crystal)</option>
+          </select>
+        </div>
+        <div>
+          <label>Opponent Item</label><br>
+          <select id="opponent-item">
+            <option value="None">None</option>
+            <option value="Leftovers">Leftovers</option>
+            <option value="Choice Band">Choice Band</option>
+            <option value="Life Orb">Life Orb</option>
+			<option value="Flame Plate">Flame Plate (Arceus → Fire)</option>
+            <option value="Splash Plate">Splash Plate (Arceus → Water)</option>
+            <option value="Zap Plate">Zap Plate (Arceus → Electric)</option>
+            <option value="Meadow Plate">Meadow Plate (Arceus → Grass)</option>
+            <option value="Icicle Plate">Icicle Plate (Arceus → Ice)</option>
+            <option value="Fist Plate">Fist Plate (Arceus → Fighting)</option>
+            <option value="Toxic Plate">Toxic Plate (Arceus → Poison)</option>
+            <option value="Earth Plate">Earth Plate (Arceus → Ground)</option>
+            <option value="Sky Plate">Sky Plate (Arceus → Flying)</option>
+            <option value="Mind Plate">Mind Plate (Arceus → Psychic)</option>
+            <option value="Insect Plate">Insect Plate (Arceus → Bug)</option>
+            <option value="Stone Plate">Stone Plate (Arceus → Rock)</option>
+            <option value="Spooky Plate">Spooky Plate (Arceus → Ghost)</option>
+            <option value="Draco Plate">Draco Plate (Arceus → Dragon)</option>
+            <option value="Dread Plate">Dread Plate (Arceus → Dark)</option>
+            <option value="Iron Plate">Iron Plate (Arceus → Steel)</option>
+            <option value="Pixie Plate">Pixie Plate (Arceus → Fairy)</option>
+			<option value="Normalium Z">Normalium Z (Normal Z Crystal)</option>
+			<option value="Firium Z">Firium Z (Fire Z Crystal)</option>
+			<option value="Waterium Z">Waterium Z (Water Z Crystal)</option>
+			<option value="Electrium Z">Electrium Z (Electric Z Crystal)</option>
+			<option value="Grassium Z">Grassium Z (Grass Z Crystal)</option>
+			<option value="Icium Z">Icium Z (Ice Z Crystal)</option>
+			<option value="Fightinium Z">Fightinium Z (Fighting Z Crystal)</option>
+			<option value="Poisonium Z">Poisonium Z (Poison Z Crystal)</option>
+			<option value="Groundium Z">Groundium Z (Ground Z Crystal)</option>
+			<option value="Flyinium Z">Flyinium Z (Flying Z Crystal)</option>
+			<option value="Psychium Z">Psychium Z (Psychic Z Crystal)</option>
+		    <option value="Buginium Z">Buginium Z (Bug Z Crystal)</option>
+			<option value="Rockium Z">Rockium Z (Rock Z Crystal)</option>
+			<option value="Ghostium Z">Ghostium Z (Ghost Z Crystal)</option>
+			<option value="Dragonium Z">Dragonium Z (Dragon Z Crystal)</option>
+			<option value="Darkinium Z">Darkinium Z (Dark Z Crystal)</option>
+			<option value="Steelium Z">Steelium Z (Steel Z Crystal)</option>
+			<option value="Fairium Z">Fairium Z (Fairy Z Crystal)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end;margin-top:8px">
+        <button class="primary" id="start">Start Battle</button>
+        <button id="reset">Reset</button>
+      </div>
+    </div>
+
+    <div class="card" id="battle-card">
+      <div class="row" style="justify-content:space-between;align-items:flex-end">
+        <div style="flex:1;min-width:230px">
+          <div><b id="p-name">—</b> <span class="pill" id="p-types"></span> <span class="pill" id="p-status"></span> <span class="pill" id="p-item-pill"></span></div>
+          <div class="hpbar" style="margin-top:6px"><span id="p-hpbar"></span></div>
+          <div class="hptext" id="p-hptext">HP: — / —</div>
+        </div>
+        <div style="flex:1;min-width:230px;text-align:right">
+          <div><span class="pill" id="o-item-pill"></span> <span class="pill" id="o-status"></span> <span class="pill" id="o-types"></span> <b id="o-name">—</b></div>
+          <div class="hpbar" style="margin-top:6px"><span id="o-hpbar"></span></div>
+          <div class="hptext" id="o-hptext">HP: — / —</div>
+        </div>
+      </div>
+      <div style="margin-top:10px" class="moves" id="moves-grid"></div>
+	  <div class="row" style="margin-top:8px; gap:8px;">
+  <button id="zBtn" class="primary" disabled>Use Z-Move</button>
+  <button id="dynaBtn" class="primary" disabled>Dynamax</button>
+</div> 
+    </div>
+    <div class="card" style="grid-column:1/-1">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>Battle Log</div>
+        <div>Weather: <b id="weather-pill">Clear</b></div>
+      </div>
+      <div class="log" id="log"></div>
+    </div>
+
+    <div class="footer">Made for fun — mechanics simplified from real games.</div>
+  </div>
+
+<script>
+// =============================
+// Data: Pokémon + Moves
+// =============================
+const POKEDEX = {
+  "Groudon":   { type:["Ground"],            baseHP:270, moves:["Earthquake","Fire Blast","Bulldoze","Stone Edge"], ability:"Intimidate" },
+  "Kyogre":    { type:["Water"],             baseHP:270, moves:["Hydro Pump","Blizzard","Surf","Waterfall"], ability:"Drizzle" },
+  "Rayquaza":  { type:["Dragon","Flying"],  baseHP:360, moves:["Outrage","Dragon Ascent","Dragon Pulse","Aeroblast"], ability:"Airlock" },
+  "Articuno":  { type:["Ice","Flying"],     baseHP:240, moves:["Ice Beam","Blizzard","Hurricane","Brave Bird"] },
+  "Zapdos":    { type:["Electric","Flying"],baseHP:240, moves:["Thunderbolt","Drill Peck","Thunder","Fly"] },
+  "Moltres":   { type:["Fire","Flying"],    baseHP:240, moves:["Fire Blast","Flare Blitz","Heat Wave","Sky Attack"] },
+  "Ho-Oh":     { type:["Fire","Flying"],    baseHP:266, moves:["Sacred Fire","Brave Bird","Fire Blast","Recover"] },
+  "Lugia":     { type:["Psychic","Flying"], baseHP:266, moves:["Psychic","Aeroblast","Shadow Ball","Whirlwind"] },
+  "Entei":     { type:["Fire"],              baseHP:278, moves:["Fire Blast","Stomp","Flare Blitz","Roar"] },
+  "Suicune":   { type:["Water"],             baseHP:278, moves:["Hydro Pump","Ice Beam","Surf","Mirror Coat"] },
+  "Raikou":    { type:["Electric"],          baseHP:278, moves:["Thunderbolt","Quick Attack","Spark","Thunder"] },
+  "Mew":       { type:["Psychic"],           baseHP:259, moves:["Psychic","Shadow Ball","Transform","Hyper Beam"] },
+  "Deoxys":    { type:["Psychic"],           baseHP:280, moves:["Psychic","Hyper Beam","Zap Cannon","Shadow Ball"] },
+  "Celebi":    { type:["Psychic","Grass"],  baseHP:235, moves:["Psychic","Leaf Blade","Solar Beam","Recover"] },
+  "Regirock":  { type:["Rock"],              baseHP:220, moves:["Stone Edge","Earthquake","Rock Slide","Hammer Arm"] },
+  "Regice":    { type:["Ice"],               baseHP:220, moves:["Ice Beam","Blizzard","Avalanche","Hail"] },
+  "Registeel": { type:["Steel"],             baseHP:220, moves:["Iron Head","Flash Cannon","Heavy Slam","Lock-On"] },
+  "Latias":    { type:["Dragon","Psychic"], baseHP:220, moves:["Dragon Pulse","Psychic","Mist Ball","Recover"] },
+  "Latios":    { type:["Dragon","Psychic"], baseHP:257, moves:["Dragon Pulse","Psychic","Luster Purge","Heal Pulse"] },
+  "Zacian":    { type:["Fairy"],             baseHP:254, moves:["Play Rough","Moonblast","Dazzling Gleam","Iron Head"] },
+  "Zamazenta": { type:["Fighting"],          baseHP:254, moves:["Close Combat","Iron Head","Crunch","Wide Guard"] },
+  "Eternatus": { type:["Poison","Dragon"],  baseHP:258, moves:["Toxic","Dragon Pulse","Poison Fang","Sludge Bomb"] },
+  "Pikachu":   { type:["Electric"],          baseHP:190, moves:["Thunderbolt","Electro Web","Quick Attack","Iron Tail"] },
+  "Charizard": { type:["Fire","Flying"],    baseHP:250, moves:["Fire Blast","Fly","Seismic Toss","Flamethrower"] }, 
+  "Xerneas":   { type:["Fairy"],             baseHP:256, moves:["Moonblast","Megahorn","Heal Pulse","Fairy Wind"] },
+  "Yveltal":   { type:["Dark"],              baseHP:270, moves:["Crunch","Darkest Lariat","Brave Bird","Fly"] },
+  "Snorlax":   { type:["Normal"],            baseHP:250, moves:["Body Slam","Rest","Crunch","Hyper Beam"] },
+  "Mewtwo":    { type:["Psychic"],           baseHP:290, moves:["Psychic","Shadow Ball","Aura Sphere","Recover"] },
+  "Eevee":     { type:["Normal"],            baseHP:234, moves:["Tackle","Quick Attack","Bite","Take Down"] },
+  "Lucario":   { type:["Fighting","Steel"],baseHP:277, moves:["Aura Sphere","Close Combat","Bone Rush","Metal Claw"] },
+  "Garchomp":  { type:["Dragon","Ground"], baseHP:260, moves:["Dragon Claw","Earthquake","Crunch","Fire Fang"] },
+  "Tyranitar": { type:["Rock","Dark"],     baseHP:245, moves:["Stone Edge","Crunch","Earthquake","Thunder Punch"] },
+  "Infernape": { type:["Fire","Fighting"], baseHP:235, moves:["Flare Blitz","Close Combat","Mach Punch","Fire Punch"] },
+  "Greninja":  { type:["Water","Dark"],    baseHP:230, moves:["Water Shuriken","Night Slash","Hydro Pump","Ice Beam"] },
+  "Arcanine":  { type:["Fire"],             baseHP:280, moves:["Flamethrower","Extreme Speed","Crunch","Fire Fang"] },
+  "Dragonite": { type:["Dragon","Flying"],baseHP:255, moves:["Dragon Claw","Outrage","Fire Punch","Thunder Punch"] },
+  "Solgaleo":  { type:["Psychic","Steel"],    baseHP:280, moves:["Sunsteel Strike","Psychic","Flare Blitz","Zen Headbutt"] },
+  "Lunala":    { type:["Psychic","Ghost"],    baseHP:280, moves:["Moongeist Beam","Psychic","Shadow Ball","Air Slash"] },
+  "Dialga":    { type:["Steel","Dragon"],   baseHP:250, moves:["Roar of Time","Flash Cannon","Dragon Pulse","Earth Power"] },
+  "Palkia":    { type:["Water","Dragon"], baseHP:250, moves:["Spacial Rend","Hydro Pump","Dragon Pulse","Earth Power"] },
+  "Giratina":  { type:["Ghost","Dragon"],    baseHP:250, moves:["Shadow Force","Dragon Claw","Aura Sphere","Shadow Ball"] },
+  "Reshiram":  { type:["Dragon","Fire"],     baseHP:299, moves:["Blue Flare","Dragon Pulse","Fusion Flare","Earth Power"] },
+  "Zekrom":    { type:["Dragon","Electric"],     baseHP:299, moves:["Bolt Strike","Dragon Claw","Fusion Bolt","Crunch"] },
+  "Kyurem":    { type:["Dragon","Ice"],     baseHP:235, moves:["Glaciate","Dragon Pulse","Ice Beam","Earth Power"] },
+  "Necrozma":  { type:["Psychic"],    baseHP:290, moves:["Prismatic Laser","Psychic","Photon Geyser","Dark Pulse"] },
+  "Arceus":    { type:["Normal"],    baseHP:630, moves:["Judgment","Hyper Beam","Recover","Earthquake"] },
+  "Gengar": { type: ["Ghost", "Poison"], baseHP: 273, moves: ["Shadow Ball", "Sludge Bomb", "Dark Pulse", "Dream Eater"], ability: "Levitate" },
+  "Mega Gengar": { type: ["Ghost", "Poison"], baseHP: 290, moves: ["Shadow Ball", "Sludge Bomb", "Hex", "Destiny Bond"], ability: "Shadow Tag" },
+  "Mega Charizard X": { type: ["Fire", "Dragon"], baseHP: 300, moves: ["Flare Blitz", "Dragon Claw", "Roost", "Thunder Punch"], ability: "Tough Claws" },
+  "Mega Charizard Y": { type: ["Fire", "Flying"], baseHP: 300, moves: ["Fire Blast", "Solar Beam", "Roost", "Focus Blast"], ability: "Drought" },
+  "Mega Mewtwo X": { type: ["Psychic", "Fighting"], baseHP: 330, moves: ["Psystrike", "Focus Blast", "Recover", "Zen Headbutt"], ability: "Steadfast" },
+  "Mega Mewtwo Y": { type: ["Psychic"], baseHP: 330, moves: ["Psystrike", "Shadow Ball", "Aura Sphere", "Recover"], ability: "Insomnia" },
+  "Mega Latias":  {  type: ["Dragon", "Psychic"], baseHP: 280, moves: ["Mist Ball", "Recover", "Calm Mind", "Dragon Pulse"], ability: "Levitate" },
+  "Mega Latios": {   type: ["Dragon", "Psychic"],baseHP: 280, moves: ["Luster Purge", "Dragon Pulse", "Psychic", "Recover"], ability: "Levitate" },
+  "Mega Garchomp": {   type: ["Dragon", "Ground"], baseHP: 290, moves: ["Earthquake", "Dragon Claw", "Crunch", "Fire Fang"], ability: "Sand Force" },
+  "Mega Lucario": {    type: ["Fighting", "Steel"], baseHP: 290, moves: ["Close Combat", "Bullet Punch", "Aura Sphere", "Extreme Speed"], ability: "Adaptability" },
+  "Mega Tyranitar": { type: ["Rock", "Dark"], baseHP: 290, moves: ["Stone Edge", "Crunch", "Earthquake", "Dragon Dance"], ability: "Sand Stream" },
+  "Metagross": { type: ["Steel", "Psychic"], baseHP: 260, moves: ["Meteor Mash", "Zen Headbutt", "Bullet Punch", "Earthquake"], ability: "Clear Body" },
+  "Mega Metagross": { type: ["Steel", "Psychic"], baseHP: 290, moves: ["Meteor Mash", "Zen Headbutt", "Bullet Punch", "Hammer Arm"], ability: "Tough Claws" },
+  "Gardevoir": { type: ["Psychic", "Fairy"], baseHP: 240, moves: ["Moonblast", "Psychic", "Calm Mind", "Shadow Ball"], ability: "Synchronize" },
+  "Mega Gardevoir": { type: ["Psychic", "Fairy"],  baseHP: 260, moves: ["Moonblast", "Psychic", "Hyper Voice", "Calm Mind"], ability: "Pixilate" },
+  "Mega Rayquaza": { type: ["Dragon", "Flying"],  baseHP: 340, moves: ["Dragon Ascent", "Dragon Pulse", "Ice Beam", "Flamethrower"], ability: "Air Lock" },
+  "Hoopa Unbound":                   {  type: ["Psychic", "Ghost"],  baseHP: 230, moves:  ["Zen Headbutt",  "Shadow Ball",  "Psychic", "Ice Beam"] },
+  "Blaziken":                { type: ["Fire", "Fighting"], baseHP: 260,  moves: ["Blaze Kick", "Flamethrower", "Sky Uppercut", "Double Kick"] },
+  "Sceptile":                  { type: ["Grass", "Dragon"], baseHP: 270, moves: ["Solar Beam", "Leaf Blade", "Dragon Pulse", "Dragon Ascent"] }
+};
+
+// Move database 
+const MOVES = {
+  // Fire
+  "Fire Blast":    { type:"Fire",     cat:"Special",  power:110, acc:85,  status:"Burn", effect:10 },
+  "Flamethrower":  { type:"Fire",     cat:"Special",  power:90,  acc:100, status:"Burn", effect:10 },
+  "Flare Blitz":   { type:"Fire",     cat:"Physical", power:120, acc:100, status:"Burn", effect:10, recoil: 1/3 },
+  "Heat Wave":     { type:"Fire",     cat:"Special",  power:95,  acc:90,  status:"Burn", effect:70 },
+  "Sacred Fire":   { type:"Fire",     cat:"Physical", power:100, acc:95,  status:"Burn", effect:50 },
+  "Blue Flare":    { type:"Fire",     cat:"Special",  power:125, acc:90,  status:"Burn", effect:100 },
+  "Fusion Flare":  { type:"Fire",     cat:"Special",  power:100, acc:100,  status:"Burn", effect:100 },
+  "Fire Fang":     { type:"Fire",     cat:"Physical", power:65, acc:100, status:"Burn", effect:30  },
+  "Blaze Kick":   { type:"Fire",    cat:"Physical", power:100, acc:90, status:"Burn", effect:25  },
+
+  // Water
+  "Hydro Pump":    { type:"Water",    cat:"Special",  power:110, acc:80 },
+  "Surf":          { type:"Water",    cat:"Special",  power:90,  acc:100 },
+  "Waterfall":     { type:"Water",    cat:"Physical", power:80,  acc:100 },
+  "Water Shuriken": { type:"Water",   cat:"Special",  power:75,  acc:100 },
+
+  // Electric
+  "Thunderbolt":   { type:"Electric", cat:"Special",  power:90,  acc:100, status:"Paralysis", effect:10 },
+  "Thunder":       { type:"Electric", cat:"Special",  power:110, acc:70,  status:"Paralysis", effect:30 },
+  "Spark":         { type:"Electric", cat:"Physical", power:65,  acc:100, status:"Paralysis", effect:30 },
+  "Zap Cannon":    { type:"Electric", cat:"Special",  power:120, acc:50,  status:"Paralysis", effect:100 },
+  "Electro Web":   { type:"Electric", cat:"Special",  power:55,  acc:95 },
+  "Bolt Strike":   { type:"Electric", cat:"Physical", power:170, acc:90,  status:"Paralysis", effect:100 },
+  "Fusion Bolt":   { type:"Electric", cat:"Physical", power:180, acc:80, status:"Paralysis", effect:100 },
+  "Thunder Punch": { type:"Electric", cat:"Physical", power:80,  acc:100, status:"Paralysis", effect:25 },
+
+  // Ice
+  "Ice Beam":      { type:"Ice",      cat:"Special",  power:90,  acc:100, status:"Freeze", effect:10 },
+  "Blizzard":      { type:"Ice",      cat:"Special",  power:110, acc:70,  status:"Freeze", effect:10 },
+  "Avalanche":     { type:"Ice",      cat:"Physical", power:60,  acc:100 },
+  "Glaciate":      { type:"Ice",      cat:"Special",  power:70,  acc:100, status:"Freeze", effect:70 },
+
+  // Flying
+  "Aeroblast":     { type:"Flying",   cat:"Special",  power:100, acc:95,  highCrit:true },
+  "Hurricane":     { type:"Flying",   cat:"Special",  power:110, acc:70 },
+  "Brave Bird":    { type:"Flying",   cat:"Physical", power:120, acc:100, recoil: 1/3 },
+  "Drill Peck":    { type:"Flying",   cat:"Physical", power:80,  acc:100 },
+  "Sky Attack":    { type:"Flying",   cat:"Physical", power:140, acc:90,  charge:true },
+  "Fly":           { type:"Flying",   cat:"Physical", power:90,  acc:95,  twoTurn:"semiInvuln" },
+ 
+  // Ground / Rock / Steel
+  "Earthquake":    { type:"Ground",   cat:"Physical", power:100, acc:100 },
+  "Bulldoze":      { type:"Ground",   cat:"Physical", power:60,  acc:100 },
+  "Stone Edge":    { type:"Rock",     cat:"Physical", power:100, acc:80,  highCrit:true },
+  "Rock Slide":    { type:"Rock",     cat:"Physical", power:75,  acc:90 },
+  "Iron Head":     { type:"Steel",    cat:"Physical", power:80,  acc:100 },
+  "Heavy Slam":    { type:"Steel",    cat:"Physical", power:80,  acc:100 },
+  "Hammer Arm":    { type:"Fighting", cat:"Physical", power:100, acc:90 },
+  "Sunsteel Strike": {type:"Steel",   cat:"Physical", power:100, acc:90 },
+  "Flash Cannon":  {type:"Steel",     cat:"Special",  power:110, acc:90 },
+  "Earth Power":   {type:"Ground",    cat:"Special",  power:90,  acc:100 },
+  "Bone Rush":     { type:"Ground",   cat:"Physical", power:110, acc:100 },
+  
+  // Dragon
+  "Outrage":       { type:"Dragon",   cat:"Physical", power:120, acc:100, lockTurns:3 },
+  "Dragon Pulse":  { type:"Dragon",   cat:"Special",  power:85,  acc:100 },
+  "Dragon Ascent": { type:"Dragon",   cat:"Physical", power:230, acc:70 },
+  "Roar of Time":  { type:"Dragon",   cat:"Special",  power:135, acc:100 },
+  "Spacial Rend":  { type:"Dragon",   cat:"Special",  power:130, acc:100 },
+  "Dragon Claw":   { type:"Dragon",   cat:"Physical", power:100, acc:100 },
+
+  // Psychic / Ghost / Dark / Fairy / Fighting
+  "Psychic":       { type:"Psychic",  cat:"Special",  power:90,  acc:100 },
+  "Shadow Ball":   { type:"Ghost",    cat:"Special",  power:80,  acc:100 },
+  "Hyper Beam":    { type:"Normal",   cat:"Special",  power:150, acc:90,  recharge:true },
+  "Crunch":        { type:"Dark",     cat:"Physical", power:80,  acc:100 },
+  "Darkest Lariat":{ type:"Dark",     cat:"Physical", power:85,  acc:100 },
+  "Close Combat":  { type:"Fighting", cat:"Physical", power:120, acc:100, selfDrop:{def:-1, spdef:-1} },
+  "Play Rough":    { type:"Fairy",    cat:"Physical", power:90,  acc:90 },
+  "Moonblast":     { type:"Fairy",    cat:"Special",  power:95,  acc:100 },
+  "Dazzling Gleam":{ type:"Fairy",    cat:"Special",  power:80,  acc:100 },
+  "Fairy Wind":    { type:"Fairy",    cat:"Special",  power:40,  acc:100 },
+  "Megahorn":      { type:"Bug",      cat:"Physical", power:120, acc:85 },
+  "Zen Headbutt":  { type:"Psychic",  cat:"Physical",  power:115, acc:95 },
+  "Moongeist Beam":{ type:"Ghost",     cat:"Special",  power:110, acc:100 },
+  "Shadow Force":  { type:"Ghost",    cat:"Physical", power:100,  acc:100 },
+  "Aura Sphere":   { type:"Fighting", cat:"Special",  power:80, acc:100 },
+  "Prismatic Laser": {type:"Psychic", cat:"Special",  power:160, acc:90 },
+  "Photon Geyser": { type:"Psychic",  cat:"Special",  power:100,  acc:100 },
+  "Night Slash":   { type:"Dark",     cat:"Physical", power:70,  acc:100, highCrit:true },
+  "Dream Eater":   { type:"Psychic",  cat:"Special",  power:100,  acc:100 },
+  "Mach Punch":    { type:"Fighting", cat:"Physical", power:40, acc:100, priority:1 },
+  "Bite":          { type:"Dark",     cat:"Physical", power:70,   acc:100 },
+  "Sky Uppercut":    { type:"Figthing", cat:"Physical", power:110, acc:90 },
+  "Double Kick":      { type:"Fighting", cat:"Physical", power:100, acc:100 },
+
+  // Grass / Poison
+  "Leaf Blade":    { type:"Grass",    cat:"Physical", power:90,  acc:100, highCrit:true },
+  "Solar Beam":    { type:"Grass",    cat:"Special",  power:120, acc:100, solar:true },
+  "Poison Fang":   { type:"Poison",   cat:"Physical", power:50,  acc:100, status:"Poison", effect:50 },
+  "Sludge Bomb":   { type:"Poison",   cat:"Special",  power:90,  acc:100, status:"Poison", effect:30 },
+  "Toxic":         { type:"Poison",   cat:"Status",   power:0,   acc:90,  status:"Poison", effect:100 },
+
+  // Normal / utility
+  "Quick Attack":  { type:"Normal",   cat:"Physical", power:40,  acc:100, priority:1 },
+  "Stomp":         { type:"Normal",   cat:"Physical", power:65,  acc:100 },
+  "Seismic Toss":  { type:"Fighting", cat:"Special",  power:75,  acc:100 },
+  "Recover":       { type:"Normal",   cat:"Status",   power:0,   acc:100, heal:true },
+  "Heal Pulse":    { type:"Fairy",    cat:"Status",   power:0,   acc:100, heal:true },
+  "Mist Ball":     { type:"Psychic",  cat:"Special",  power:70,  acc:100 },
+  "Luster Purge":  { type:"Psychic",  cat:"Special",  power:70,  acc:100 },
+  "Whirlwind":     { type:"Normal",   cat:"Status",   power:0,   acc:100 },
+  "Mirror Coat":   { type:"Psychic",  cat:"Status",   power:0,   acc:100 },
+  "Transform":     { type:"Normal",   cat:"Status",   power:0,   acc:100 },
+  "Hail":          { type:"Ice",      cat:"Status",   power:0,   acc:100, setWeather:"Hail" },
+  "Lock-On":       { type:"Normal",   cat:"Status",   power:0,   acc:100 },
+  "Roar":          { type:"Normal",   cat:"Status",   power:0,   acc:100 },
+  "Wide Guard":    { type:"Rock",     cat:"Status",   power:0,   acc:100 },
+  "Judgment":     { type:"Normal",   cat:"Special",   power:240, acc:100 },
+  "Extreme Speed": { type:"Normal",   cat:"Physical", power:100, acc:100, priority:2 },
+  "Take Down":     { type:"Normal",   cat:"Physical", power:120, acc:90, recoil: 1/3 },
+  "Body Slam":     { type:"Normal",   cat:"Physical", power:100, acc:100, status:"Paralysis",  effect:30 },
+  "Stealth Rock": { type:"Rock", cat:"Status", power:0, acc:0, hazard:"sr" },
+  "Spikes": { type:"Ground", cat:"Status", power:0, acc:0, hazard:"spikes" },
+  "Toxic Spikes": { type:"Poison", cat:"Status", power:0, acc:0, hazard:"tspikes" },
+
+};
+
+// Type chart (attacking -> defending)
+const TYPE_CHART = {
+  Normal:  { Rock:0.5, Ghost:0,   Steel:0.5 },
+  Fire:    { Fire:0.5, Water:0.5, Grass:2,  Ice:2, Bug:2,  Rock:0.5, Dragon:0.5, Steel:2 },
+  Water:   { Fire:2,   Water:0.5, Grass:0.5, Ground:2, Rock:2, Dragon:0.5 },
+  Electric:{ Water:2,  Electric:0.5, Grass:0.5, Ground:0, Flying:2, Dragon:0.5 },
+  Grass:   { Fire:0.5, Water:2,  Grass:0.5, Poison:0.5, Ground:2, Flying:0.5, Bug:0.5, Rock:2, Dragon:0.5, Steel:0.5 },
+  Ice:     { Fire:0.5, Water:0.5, Grass:2,  Ice:0.5, Ground:2, Flying:2, Dragon:2, Steel:0.5 },
+  Fighting:{ Normal:2, Ice:2, Rock:2, Dark:2, Steel:2, Poison:0.5, Flying:0.5, Psychic:0.5, Bug:0.5, Fairy:0.5, Ghost:0 },
+  Poison:  { Grass:2,  Poison:0.5, Ground:0.5, Rock:0.5, Ghost:0.5, Steel:0, Fairy:2 },
+  Ground:  { Fire:2,   Electric:2, Grass:0.5, Poison:2, Flying:0, Bug:0.5, Rock:2, Steel:2 },
+  Flying:  { Electric:0.5, Grass:2, Fighting:2, Bug:2, Rock:0.5, Steel:0.5 },
+  Psychic: { Fighting:2, Poison:2, Psychic:0.5, Steel:0.5, Dark:0 },
+  Bug:     { Fire:0.5, Grass:2, Fighting:0.5, Poison:0.5, Flying:0.5, Psychic:2, Ghost:0.5, Dark:2, Steel:0.5, Fairy:0.5 },
+  Rock:    { Fire:2,   Ice:2, Flying:2, Bug:2, Fighting:0.5, Ground:0.5, Steel:0.5 },
+  Ghost:   { Normal:0, Psychic:2, Ghost:2, Dark:0.5 },
+  Dragon:  { Dragon:2, Steel:0.5, Fairy:0 },
+  Dark:    { Fighting:0.5, Psychic:2, Ghost:2, Dark:0.5, Fairy:0.5 },
+  Steel:   { Fire:0.5, Water:0.5, Electric:0.5, Ice:2, Rock:2, Fairy:2, Steel:0.5 },
+  Fairy:   { Fire:0.5, Fighting:2, Dragon:2, Dark:2, Poison:0.5, Steel:0.5 }
+};
+
+// Weather modifiers
+const WEATHER = {
+  Clear: { atkMod: (move)=>1, endTurn: ()=>{} },
+  Sun:   { atkMod: (move)=> move.type==="Fire"?1.5 : move.type==="Water"?0.5:1,
+           endTurn: ()=>{} },
+  Rain:  { atkMod: (move)=> move.type==="Water"?1.5 : move.type==="Fire"?0.5:1,
+           endTurn: ()=>{} },
+  Hail:  { atkMod: (move)=>1,
+           endTurn: (mon, name, log)=>{
+             if (!mon.types.includes("Ice") && mon.hp>0){
+               const dot = Math.max(1, Math.floor(mon.maxHP/16));
+               mon.hp -= dot; log.push(`${name} is pelted by hail (-${dot})`);
+             }
+           } }
+};
+
+const ARCEUS_PLATES = {
+  "Flame Plate": "Fire",
+  "Splash Plate": "Water",
+  "Zap Plate": "Electric",
+  "Meadow Plate": "Grass",
+  "Icicle Plate": "Ice",
+  "Fist Plate": "Fighting",
+  "Toxic Plate": "Poison",
+  "Earth Plate": "Ground",
+  "Sky Plate": "Flying",
+  "Mind Plate": "Psychic",
+  "Insect Plate": "Bug",
+  "Stone Plate": "Rock",
+  "Spooky Plate": "Ghost",
+  "Draco Plate": "Dragon",
+  "Dread Plate": "Dark",
+  "Iron Plate": "Steel",
+  "Pixie Plate": "Fairy"
+};
+
+// =============================
+// Abilities
+// =============================
+const ABILITIES = {
+  "Intimidate": {
+    onSwitchIn: (self, foe) => {
+      foe.stages.atk = Math.max(-6, foe.stages.atk - 1);
+      appendLog(`${self.name}'s Intimidate cut ${foe.name}'s Attack!`);
+    }
+  },
+  "Levitate": {
+    immunity: ["Ground"]
+  },
+  "Drizzle": {
+    onSwitchIn: (self, state) => {
+      state.weather = "Rain";
+      appendLog(`Rain began to fall!`);
+    },
+	"Air Lock": {
+  overrideWeather: true
+   },
+   "Pressure": {
+    onSwitchIn: (self, foe) => {
+    // Drop foe's Special Attack and Speed by 1 stage
+    foe.stages.spatk = Math.max(-6, foe.stages.spatk - 1);
+    foe.stages.spe = Math.max(-6, foe.stages.spe - 1);
+    appendLog(`${self.name}'s Pressure lowered ${foe.name}'s Sp. Atk and Speed!`);
+  }
+  },
+  "Tough Claws": {
+  onMoveUse: (user, move, target, state) => {
+    if (move.cat === "Physical") move.power = Math.floor(move.power * 1.3);
+  }
+},
+"Drought": {
+  onSwitchIn: (self, state) => {
+    state.weather = "Sun";
+    appendLog(`The sunlight turned harsh!`);
+  }
+},
+"Sand Force": {
+  boostInSand: ["Ground", "Rock", "Steel"],
+  onMoveUse: (user, move, target, state) => {
+    if (state.weather === "Sandstorm" && ["Ground", "Rock", "Steel"].includes(move.type)) {
+      move.power = Math.floor(move.power * 1.3);
+    }
+  }
+},
+"Adaptability": {
+  onMoveUse: (user, move, target, state) => {
+    if (user.types.includes(move.type)) move.power = Math.floor(move.power * 2.0); // STAB boost
+  }
+},
+"Steadfast": {
+  onSwitchIn: (self, foe) => {
+    self.stages.spe = Math.min(6, self.stages.spe + 1);
+    appendLog(`${self.name}'s Steadfast raised its Speed!`);
+  }
+},
+"Insomnia": {
+  immunity: ["Sleep"]
+},
+"Pixilate": {
+  onMoveUse: (user, move, target, state) => {
+    if (move.type === "Normal") {
+      move.type = "Fairy";
+      move.power = Math.floor(move.power * 1.2);
+    }
+  }
+},
+"Shadow Tag": {
+  trap: true,
+  onSwitchIn: (self, foe) => {
+    appendLog(`${foe.name} can't escape due to ${self.name}'s Shadow Tag!`);
+  }
+},
+"Sand Stream": {
+  onSwitchIn: (self, state) => {
+    state.weather = "Sandstorm";
+    appendLog(`A sandstorm kicked up!`);
+  }
+},
+"Clear Body": {
+  immunity: ["statDrop"]
+},
+"Synchronize": {
+  onStatus: (self, foe, status) => {
+    if (!foe.status) foe.status = status;
+    appendLog(`${foe.name} was also afflicted by ${status} due to Synchronize!`);
+  }
+}
+  }
+};
+
+
+// Helpers
+const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
+const fmt = (x)=>Math.round(x);
+
+// =============================
+// Z-Move & Dynamax Helpers
+// =============================
+
+// Z-Crystals
+const Z_CRYSTALS = [
+  "Normalium Z","Firium Z","Waterium Z","Electrium Z","Grassium Z","Icium Z","Fightinium Z",
+  "Poisonium Z","Groundium Z","Flyinium Z","Psychium Z","Buginium Z","Rockium Z",
+  "Ghostium Z","Dragonium Z","Darkinium Z","Steelium Z","Fairium Z"
+];
+
+function zCrystalType(item){
+  if (!item) return null;
+  const table = {
+    "Normalium Z":"Normal", "Firium Z":"Fire", "Waterium Z":"Water", "Electrium Z":"Electric",
+    "Grassium Z":"Grass", "Icium Z":"Ice", "Fightinium Z":"Fighting", "Poisonium Z":"Poison",
+    "Groundium Z":"Ground", "Flyinium Z":"Flying", "Psychium Z":"Psychic", "Buginium Z":"Bug",
+    "Rockium Z":"Rock", "Ghostium Z":"Ghost", "Dragonium Z":"Dragon", "Darkinium Z":"Dark",
+    "Steelium Z":"Steel", "Fairium Z":"Fairy"
+  };
+  return table[item] || null;
+}
+
+function zMoveNameFor(type){
+  const map = {
+    Normal:"Breakneck Blitz", Fire:"Inferno Overdrive", Water:"Hydro Vortex",
+    Electric:"Gigavolt Havoc", Grass:"Bloom Doom", Ice:"Subzero Slammer",
+    Fighting:"All-Out Pummeling", Poison:"Acid Downpour", Ground:"Tectonic Rage",
+    Flying:"Supersonic Skystrike", Psychic:"Shattered Psyche", Bug:"Savage Spin-Out",
+    Rock:"Continental Crush", Ghost:"Never-Ending Nightmare", Dragon:"Devastating Drake",
+    Dark:"Black Hole Eclipse", Steel:"Corkscrew Crash", Fairy:"Twinkle Tackle"
+  };
+  return map[type] || "Z-Move";
+}
+
+function toZMove(baseMove){
+  const out = structuredClone(baseMove);
+  out.name = zMoveNameFor(baseMove.type);
+  out.acc = 100;
+  out.status = null;
+  out.effect = 0;
+  let zPower = 100;
+  const p = baseMove.power || 0;
+  if (p <= 55) zPower = 100;
+  else if (p <= 65) zPower = 120;
+  else if (p <= 75) zPower = 140;
+  else if (p <= 85) zPower = 160;
+  else if (p <= 95) zPower = 175;
+  else if (p <= 100) zPower = 180;
+  else zPower = 200;
+  out.power = zPower;
+  out.zmove = true;
+  return out;
+}
+
+function canUseZMove(battler, baseMove){
+  if (battler.zUsed) return false;
+  const zType = zCrystalType(battler.item);
+  return zType && baseMove && baseMove.type === zType && baseMove.cat !== "Status";
+}
+
+// Dynamax
+function maxMoveNameFor(type){
+  const map = {
+    Fire:"Max Flare", Water:"Max Geyser", Electric:"Max Lightning", Grass:"Max Overgrowth",
+    Ice:"Max Hailstorm", Fighting:"Max Knuckle", Poison:"Max Ooze", Ground:"Max Quake",
+    Flying:"Max Airstream", Psychic:"Max Mindstorm", Bug:"Max Flutterby", Rock:"Max Rockfall",
+    Ghost:"Max Phantasm", Dragon:"Max Wyrmwind", Dark:"Max Darkness", Steel:"Max Steelspike",
+    Fairy:"Max Starfall", Normal:"Max Strike"
+  };
+  return map[type] || "Max Move";
+}
+function maxPowerFrom(basePower){
+  const p = basePower || 0;
+  if (p <= 40) return 90;
+  if (p <= 50) return 100;
+  if (p <= 60) return 110;
+  if (p <= 70) return 120;
+  if (p <= 100) return 130;
+  return 140;
+}
+function toMaxMove(baseMove){
+  const out = structuredClone(baseMove);
+  out.name = maxMoveNameFor(baseMove.type);
+  out.acc = 100;
+  out.status = null;
+  out.effect = 0;
+  out.power = maxPowerFrom(baseMove.power || 0);
+  out.max = true;
+  return out;
+}
+
+function startDynamax(battler){
+  if (battler.dynamax) return;
+  battler.dynamax = true;
+  battler.dynamaxTurns = 3;
+  const ratio = battler.hp / battler.maxHP;
+  battler.maxHP *= 2;
+  battler.hp = Math.min(battler.maxHP, Math.floor(battler.maxHP * ratio));
+}
+function endDynamax(battler){
+  if (!battler.dynamax) return;
+  const ratio = battler.hp / battler.maxHP;
+  battler.maxHP = Math.ceil(battler.maxHP / 2);
+  battler.hp = Math.max(1, Math.floor(battler.maxHP * ratio));
+  battler.dynamax = false;
+  battler.dynamaxTurns = 0;
+}
+
+
+// Battle state
+let state = {
+  player:null,
+  opponent:null,
+  weather:"Clear",
+  turn:1,
+  // for Choice Band lock
+  playerLock:null,
+  opponentLock:null
+};
+
+function makeMon(name, item){
+  const base = POKEDEX[name];
+  let types = [...base.type];  // default types from POKEDEX
+
+  // 🔥 Special case: Arceus + Plates
+  if(name === "Arceus" && ARCEUS_PLATES[item]){
+    types = [ARCEUS_PLATES[item]];   // change its typing to Plate type
+  }
+
+  return {
+    name,
+    types,                           // <- now uses the modified types
+    moves:[...base.moves],
+    maxHP: base.baseHP,
+    hp: base.baseHP,
+    status: null,
+    stages: { atk:0, def:0, spatk:0, spdef:0, spe:0 },
+    volatile: { charging:null, semiInvuln:false, recharge:false, outrage:0 },
+    item: item || 'None',
+    zUsed: false,
+    dynamax: false,
+    dynamaxTurns: 0,
+	ability: base.ability || null
+  };
+}
+
+
+// Stage multiplier per Pokémon rules (approx)
+function stageMult(stage){
+  // -6..+6 → (2+stage)/2 if stage>=0 else 2/(2-stage)
+  stage = clamp(stage,-6,6);
+  if (stage>=0) return (2+stage)/2; else return 2/(2-stage);
+}
+
+function typeEffectiveness(moveType, defTypes){
+  let m=1; const row = TYPE_CHART[moveType];
+  if (!row) return 1;
+  for(const t of defTypes){ if (row[t]!==undefined) m *= row[t]; }
+  return m;
+}
+
+function roll(pct){ return Math.random()*100 < pct; }
+
+function accuracyPass(acc){ return roll(acc ?? 100); }
+
+function critPass(high){ return Math.random() < (high?1/8:1/16); }
+
+function getMoveData(mon, mv){
+  let m = MOVES[mv] || {type:'Normal',cat:'Physical',power:70,acc:100};
+
+  // Special case: Arceus + Judgment
+  if(mon.name === "Arceus" && mv === "Judgment"){
+    const plateType = ARCEUS_PLATES[mon.item];
+    if(plateType){
+      m = { ...m, type: plateType }; // clone move, override type
+    }
+  }
+  return m;
+}
+
+// UI mount
+const playerSel = document.getElementById('player-select');
+const oppSel    = document.getElementById('opponent-select');
+const weatherSel= document.getElementById('weather-select');
+const pItemSel  = document.getElementById('player-item');
+const oItemSel  = document.getElementById('opponent-item');
+const startBtn  = document.getElementById('start');
+const resetBtn  = document.getElementById('reset');
+const movesGrid = document.getElementById('moves-grid');
+const logBox    = document.getElementById('log');
+const weatherPill = document.getElementById('weather-pill');
+
+const pName = document.getElementById('p-name');
+const pTypes= document.getElementById('p-types');
+const pStatus = document.getElementById('p-status');
+const pItemPill = document.getElementById('p-item-pill');
+const pHPBar= document.getElementById('p-hpbar');
+const pHPText= document.getElementById('p-hptext');
+
+const oName = document.getElementById('o-name');
+const oTypes= document.getElementById('o-types');
+const oStatus = document.getElementById('o-status');
+const oItemPill = document.getElementById('o-item-pill');
+const oHPBar= document.getElementById('o-hpbar');
+const oHPText= document.getElementById('o-hptext');
+
+const zBtn = document.getElementById('zBtn');
+const dynaBtn = document.getElementById('dynaBtn');
+let zPrime = false;
+
+function refreshZButton(){
+  const pl = state.player;
+  const zType = zCrystalType(pl.item);
+  if (!zType || pl.zUsed) { zBtn.disabled = true; return; }
+  const hasMatch = pl.moves.some(m => {
+    const md = MOVES[m];
+    return md && md.type === zType && md.cat !== "Status";
+  });
+  zBtn.disabled = !hasMatch;
+}
+function refreshDynaButton(){
+  const pl = state.player;
+  dynaBtn.disabled = !!pl.dynamax;
+}
+
+zBtn.onclick = () => {
+  if (state.player.zUsed) return;
+  zPrime = true;
+  appendLog(`You primed a Z-Move! Choose a matching move.`);
+};
+
+dynaBtn.onclick = () => {
+  if (state.player.dynamax) return;
+  startDynamax(state.player);
+  refreshDynaButton();
+  appendLog(`${state.player.name} Dynamaxed!`);
+  refreshPanels();
+};
+
+function populateSelectors(){
+  const names = Object.keys(POKEDEX);
+  playerSel.innerHTML = "";
+  oppSel.innerHTML = "";
+  for (const n of names){
+    const opt1 = document.createElement("option"); opt1.value = n; opt1.textContent = n; playerSel.appendChild(opt1);
+    const opt2 = document.createElement("option"); opt2.value = n; opt2.textContent = n; oppSel.appendChild(opt2);
+  }
+  playerSel.value = 'Charizard';
+  oppSel.value = 'Zapdos';
+}
+
+function setWeather(w){ state.weather = w; weatherPill.textContent = w; }
+state.hazards = { player:{ sr:false, spikes:0, tspikes:0 }, opponent:{ sr:false, spikes:0, tspikes:0 } };
+
+function startBattle(){
+  state.player = makeMon(playerSel.value, pItemSel.value);
+  state.opponent = makeMon(oppSel.value, oItemSel.value);
+  state.turn = 1; state.playerLock = null; state.opponentLock = null;
+  movesGrid.innerHTML=''; logBox.textContent='';
+  refreshPanels();
+  renderMoves();
+  appendLog(`Battle started! ${state.player.name} vs ${state.opponent.name}. Weather: ${state.weather}.`);
+  refreshZButton();
+  refreshDynaButton();
+}
+
+function resetBattle(){
+movesGrid.innerHTML='';
+logBox.textContent='';
+pName.textContent='—'; pTypes.textContent=''; pStatus.textContent=''; pItemPill.textContent='';
+oName.textContent='—'; oTypes.textContent=''; oStatus.textContent=''; oItemPill.textContent='';
+pHPBar.style.width='0%'; oHPBar.style.width='0%';
+pHPText.textContent='HP: — / —'; oHPText.textContent='HP: — / —';
+
+
+if (state.player) state.player.volatile = { charging:null, semiInvuln:false, recharge:false, outrage:0 };
+if (state.opponent) state.opponent.volatile = { charging:null, semiInvuln:false, recharge:false, outrage:0 };
+
+if (state.player) { state.player.zUsed = false; state.player.dynamax = false; state.player.dynamaxTurns = 0; }
+if (state.opponent) { state.opponent.zUsed = false; state.opponent.dynamax = false; state.opponent.dynamaxTurns = 0; }
+
+}
+
+function refreshPanels(){
+  const P = state.player, O = state.opponent;
+  pName.textContent = P.name; pTypes.textContent = P.types.join('/'); pStatus.textContent = P.status?P.status:''; pItemPill.textContent=P.item!=='None'?P.item:'';
+  oName.textContent = O.name; oTypes.textContent = O.types.join('/'); oStatus.textContent = O.status?O.status:''; oItemPill.textContent=O.item!=='None'?O.item:'';
+  pHPBar.style.width = `${100*P.hp/P.maxHP}%`; oHPBar.style.width = `${100*O.hp/O.maxHP}%`;
+  pHPText.textContent = `HP: ${fmt(P.hp)} / ${P.maxHP}`;
+  oHPText.textContent = `HP: ${fmt(O.hp)} / ${O.maxHP}`;
+}
+
+function renderMoves(){
+  const P = state.player; movesGrid.innerHTML = '';
+  P.moves.forEach((mv)=>{
+    const m = getMoveData(P, mv);
+    const btn = document.createElement('button');
+    btn.className='move';
+    btn.innerHTML = `<div class="name">${mv}</div><div class="pill">${m.type}</div><div class="pill">${m.cat}</div><div class="pill">Pow ${m.power||0}</div><div class="pill">Acc ${m.acc||100}%</div>`;
+    btn.onclick = ()=> playerAction(mv);
+    // lock enforcement with Choice Band
+    if (state.player.item==='Choice Band' && state.playerLock && state.playerLock!==mv) btn.disabled=true;
+    if (state.player.hp<=0 || state.opponent.hp<=0) btn.disabled=true;
+    // recharge or charging blocks action
+    if (state.player.volatile.recharge || state.player.volatile.charging || state.player.volatile.semiInvuln){ btn.disabled=true; }
+    movesGrid.appendChild(btn);
+  });
+}
+
+function appendLog(text){
+  logBox.textContent += (text + "\n");
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+// Speed order with Quick Attack priority
+function getPriority(move){ return (MOVES[move] && MOVES[move].priority) ? MOVES[move].priority : 0; }
+
+function playerAction(moveName){
+  if (!state.player || !state.opponent) return;
+
+  const playerMove = moveName;
+  // if Choice Band, lock if not set
+  if (state.player.item==='Choice Band' && !state.playerLock) state.playerLock = playerMove;
+
+  // Determine opponent move randomly (respect lock/recharge/charging)
+  let avail = state.opponent.moves.slice();
+  if (state.opponent.item==='Choice Band' && state.opponentLock) avail = [state.opponentLock];
+  // if opponent cannot act due to charge/recharge, set null and handle later
+  let opponentMove = null;
+  if (!state.opponent.volatile.recharge && !state.opponent.volatile.charging && !state.opponent.volatile.semiInvuln){
+    opponentMove = avail[Math.floor(Math.random()*avail.length)];
+    if (state.opponent.item==='Choice Band' && !state.opponentLock) state.opponentLock = opponentMove;
+  }
+
+  // Turn order by priority then (approx) speed stage only (we don't have actual base Speeds)
+  const pPrio = getPriority(playerMove);
+  const oPrio = opponentMove?getPriority(opponentMove):0;
+  let order = [];
+  if (pPrio!==oPrio){ order = pPrio>oPrio?['P','O']:['O','P']; }
+  else {
+    const pSpe = stageMult(state.player.stages.spe);
+    const oSpe = stageMult(state.opponent.stages.spe);
+    order = (pSpe>=oSpe)?['P','O']:['O','P'];
+  }
+
+  const roundLog=[]; roundLog.push(`\n— Turn ${state.turn} —`);
+
+  for(const who of order){
+    if (state.player.hp<=0 || state.opponent.hp<=0) break;
+
+    let actor = (who==='P')?state.player:state.opponent;
+    let foe   = (who==='P')?state.opponent:state.player;
+    let actorName = actor.name; let foeName = foe.name;
+    let mv = (who==='P')?playerMove:opponentMove;
+
+    // handle unable to act conditions
+    if (actor.volatile.recharge){ roundLog.push(`${actorName} must recharge!`); actor.volatile.recharge=false; continue; }
+    if (actor.volatile.charging){ roundLog.push(`${actorName} finished charging ${actor.volatile.charging}!`); actor.volatile.charging=null; }
+    if (actor.volatile.semiInvuln){ roundLog.push(`${actorName} is descending!`); actor.volatile.semiInvuln=false; }
+
+    // status checks
+    if (actor.status==='Paralysis' && Math.random()<0.25){ roundLog.push(`${actorName} is paralyzed! It can't move!`); continue; }
+    if (actor.status==='Freeze'){
+      if (Math.random()<0.25){ actor.status=null; roundLog.push(`${actorName} thawed out!`); }
+      else { roundLog.push(`${actorName} is frozen solid!`); continue; }
+    }
+
+    // If no move available (e.g., opponent charging/recharge), skip
+    if (!mv){ continue; }
+
+    // Two-turn moves behavior
+    let data = getMoveData(actor, mv);
+
+    // Dynamax
+    if (actor.dynamax) {
+    data = toMaxMove(data);
+    }
+	
+    // Z-Move (only if player primed)
+    if (who === 'P' && zPrime && canUseZMove(actor, data)) {
+    data = toZMove(data);
+    actor.zUsed = true;
+    zPrime = false;
+    refreshZButton();
+    roundLog.push(`Z-Power! ${actor.name} unleashed ${data.name}!`);
+    }
+
+    if (data.twoTurn==='semiInvuln' && !actor._chargingFly){
+      actor._chargingFly = true; actor.volatile.semiInvuln=true; roundLog.push(`${actorName} flew up high!`); continue;
+    }
+    if (data.twoTurn==='semiInvuln' && actor._chargingFly){
+      actor._chargingFly = false; // proceed to hit this turn
+    }
+
+    if (data.charge && !actor._chargingGeneric){
+      actor._chargingGeneric = mv; roundLog.push(`${actorName} is charging up ${mv}!`); continue;
+    }
+    if (data.charge && actor._chargingGeneric===mv){
+      actor._chargingGeneric = null; // proceed
+    }
+
+    if (data.solar){
+      if (state.weather==='Sun' && !actor._solarPrepared){
+        // In sun, no charge turn
+      } else if (!actor._solarPrepared){
+        actor._solarPrepared = true; roundLog.push(`${actorName} is charging sunlight!`); continue;
+      } else {
+        actor._solarPrepared = false; // proceed
+      }
+    }
+
+    // Special case: Transform
+  if (mv === "Transform") {
+  actor.types = [...foe.types];
+  actor.moves = [...foe.moves];
+  actor.stages = { ...foe.stages };
+  roundLog.push(`${actorName} transformed into ${foeName}!`);
+  refreshPanels();
+  if (who === 'P') renderMoves();
+  continue;
+}
+
+// Hazards Case
+if (data.hazard) {
+  state.hazards[who==='P'?'opponent':'player'][data.hazard] = true;
+  roundLog.push(`${actorName} set ${data.name}!`);
+  continue;
+}
+
+    // Accuracy (semi-invulnerable foe is untargetable)
+    if (foe.volatile.semiInvuln){ roundLog.push(`${actorName} used ${mv}, but ${foeName} was untouchable!`); continue; }
+    if (!accuracyPass(data.acc)){ roundLog.push(`${actorName} used ${mv}! It missed!`); continue; }
+
+    // Damage calculation
+    const isCrit = critPass(!!data.highCrit);
+    const stab = actor.types.includes(data.type)?1.5:1.0;
+    const typeEff = typeEffectiveness(data.type, foe.types);
+    const weatherBlocked = actor.ability === "Air Lock" || foe.ability === "Air Lock";
+    const weatherMod = weatherBlocked ? 1 : WEATHER[state.weather].atkMod(data);
+
+    // Item mods
+    let itemMod = 1;
+    if (actor.item==='Choice Band' && data.cat==='Physical') itemMod *= 1.5;
+    if (actor.item==='Life Orb') itemMod *= 1.3;
+
+   // Burn halves physical damage from attacker
+   const burnMod = (actor.status==='Burn' && data.cat==='Physical') ? 0.5 : 1.0;
+
+   // Simple stat multipliers (we don't separate Atk/SpA bases, just use stages)
+   const atkStage = (data.cat==='Physical')?stageMult(actor.stages.atk):stageMult(actor.stages.spatk);
+   const defStage = (data.cat==='Physical')?stageMult(foe.stages.def):stageMult(foe.stages.spdef);
+
+  // Random variance 0.85–1.00
+  const variance = 0.85 + Math.random()*0.15;
+
+  // Solar Beam under Rain halves power
+  let power = data.power || 0;
+  if (data.solar && state.weather==='Rain') power = Math.floor(power*0.5);
+
+  let damage = 0;
+
+  // Special case: fixed-damage moves
+  if (data.fixed) {
+  damage = 50; // flat damage for Seismic Toss
+} else {
+  damage = power * stab * typeEff * weatherMod * (isCrit?2:1) * burnMod * (atkStage/defStage) * variance * itemMod;
+  damage = Math.max(1, Math.floor(damage));
+}
+
+    foe.hp -= damage;
+    roundLog.push(`${actorName} used ${mv}! ${typeEff===0?"It had no effect!":typeEff>=2?"It's super effective!":typeEff<=0.5?"It's not very effective.":""} ${isCrit?"A critical hit!":""}`.trim());
+    roundLog.push(`${foeName} took ${damage} damage.`);
+
+    // Recoil
+    if (data.recoil){
+      const recoilDmg = Math.max(1, Math.floor(damage*data.recoil));
+      actor.hp -= recoilDmg; roundLog.push(`${actorName} is hurt by recoil (${recoilDmg}).`);
+    }
+
+    // Self stat drops (e.g., Close Combat)
+    if (data.selfDrop){
+      for(const k in data.selfDrop){ actor.stages[k] = clamp(actor.stages[k] + data.selfDrop[k], -6, 6); }
+      roundLog.push(`${actorName}'s stats fell!`);
+    }
+
+    // Recharge (e.g., Hyper Beam)
+    if (data.recharge){ actor.volatile.recharge = true; }
+
+    // Status on hit
+    if (data.status && roll(data.effect||0) && !foe.status){
+      const lab = (data.status==='Paralysis')? 'Paralysis' : data.status;
+      foe.status = lab; roundLog.push(`${foeName} is ${lab}!`);
+    }
+
+    // Life Orb recoil after hit
+    if (actor.item==='Life Orb' && damage>0){
+      const lo = Math.max(1, Math.floor(actor.maxHP*0.1));
+      actor.hp -= lo; roundLog.push(`${actorName} is hurt by Life Orb (${lo}).`);
+    }
+
+    // Outrage lock
+    if (mv==='Outrage'){
+      actor.volatile.outrage = (actor.volatile.outrage||0)+1;
+    }
+
+    // KO check
+    actor.hp = Math.max(0, actor.hp); foe.hp = Math.max(0, foe.hp);
+    if (foe.hp<=0){
+      roundLog.push(`${foeName} fainted!`);
+      break;
+    }
+  }
+
+  // End of turn effects
+  const P = state.player, O = state.opponent;
+  // Burn & Poison DOT
+  function dot(mon, name){
+    if (mon.status==='Burn') { const d=Math.max(1,Math.floor(mon.maxHP/16)); mon.hp-=d; roundLog.push(`${name} is hurt by burn (-${d})`); }
+    if (mon.status==='Poison'){ const d=Math.max(1,Math.floor(mon.maxHP/8)); mon.hp-=d; roundLog.push(`${name} is hurt by poison (-${d})`); }
+  }
+  dot(P, P.name); dot(O, O.name);
+
+  // Weather end-turn
+  if (WEATHER[state.weather].endTurn){ WEATHER[state.weather].endTurn(P, P.name, roundLog); WEATHER[state.weather].endTurn(O, O.name, roundLog); }
+  
+  // Leftovers recovery
+  function leftovers(mon, name){ if (mon.item==='Leftovers' && mon.hp>0){ const h=Math.max(1,Math.floor(mon.maxHP/16)); mon.hp = Math.min(mon.maxHP, mon.hp+h); roundLog.push(`${name} restored HP with Leftovers (+${h})`); } }
+  leftovers(P, P.name); leftovers(O, O.name);
+
+  // Outrage confusion (simplified): after 2 uses, stop locking
+  if (P.volatile.outrage>=2){ P.volatile.outrage=0; state.playerLock=null; }
+  if (O.volatile.outrage>=2){ O.volatile.outrage=0; state.opponentLock=null; }
+
+  // Clamp & update UI
+  P.hp = Math.max(0, P.hp); O.hp = Math.max(0, O.hp);
+  refreshPanels();
+
+  // Win/Tie check
+  if (P.hp<=0 && O.hp<=0){ roundLog.push(`Both Pokémon fainted! It's a tie!`); }
+  else if (P.hp<=0){ roundLog.push(`${O.name} wins!`); }
+  else if (O.hp<=0){ roundLog.push(`${P.name} wins!`); }
+
+  appendLog(roundLog.join('\n'));
+  state.turn++;
+  renderMoves();
+  
+  if (state.player.dynamax) {
+  state.player.dynamaxTurns--;
+  if (state.player.dynamaxTurns <= 0) {
+    endDynamax(state.player);
+    roundLog.push(`${state.player.name} returned to normal size!`);
+  }
+}
+if (state.opponent.dynamax) {
+  state.opponent.dynamaxTurns--;
+  if (state.opponent.dynamaxTurns <= 0) {
+    endDynamax(state.opponent);
+    roundLog.push(`${state.opponent.name} returned to normal size!`);
+  }
+}
+
+}
+
+// Init UI
+populateSelectors();
+setWeather(weatherSel.value);
+weatherSel.addEventListener('change', e=> setWeather(e.target.value));
+document.getElementById('start').addEventListener('click', startBattle);
+document.getElementById('reset').addEventListener('click', resetBattle);
+
+</script>
+</body>
+</html>
